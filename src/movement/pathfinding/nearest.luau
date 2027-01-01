@@ -1,6 +1,6 @@
 const Types = require("@s/types")
 
-type Entry = { Id: number, Position: Vector3 }
+type Entry = { Id: number, Position: Vector3, X: number, Y: number, Z: number }
 type Axis = "X" | "Y" | "Z"
 
 type Node = {
@@ -33,7 +33,7 @@ const function build(entries: { Entry }): Node?
 	const axis: Axis = if span.X >= span.Y and span.X >= span.Z then "X" elseif span.Y >= span.Z then "Y" else "Z"
 
 	table.sort(entries, function(a: any, b: any)
-		return a.Position[axis] < b.Position[axis]
+		return a[axis] < b[axis]
 	end)
 
 	const middle = (count + 1) // 2
@@ -62,7 +62,7 @@ const function visit(
 	const entry, axis = node.Entry, node.Axis
 	local near, far = node.Left, node.Right
 
-	const offset: number = (point :: any)[axis] - (entry :: any).Position[axis]
+	const offset: number = (point :: any)[axis] - (entry :: any)[axis]
 	const split_sq = offset * offset
 
 	if offset > 0 then
@@ -97,7 +97,7 @@ end
 return function(points: { Vector3 })
 	const entries: { Entry } = {}
 	for id, position in points do
-		entries[#entries + 1] = { Id = id, Position = position }
+		entries[#entries + 1] = { Id = id, Position = position, X = position.X, Y = position.Y, Z = position.Z }
 	end
 
 	const root = build(entries)

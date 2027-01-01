@@ -11,9 +11,9 @@ const HorizontalDistanceSquared = Walk.HorizontalDistanceSquared
 const edge_params = RaycastParams.new()
 edge_params.RespectCanCollide = true
 
-const function DropWait(_target: Vector3): boolean
+const function DropWait(target: Vector3): boolean
 	task.wait(0.5)
-	return WaitUntilLanded(State.Character, State.Humanoid)
+	return WaitUntilLanded(State.Character, State.Humanoid) and (State.Root.Position - target).Magnitude <= 12
 end
 
 const function TunnelBearDrop(target: Vector3): boolean
@@ -35,10 +35,13 @@ const function Night(target: Vector3): boolean
 		const pos = root.Position
 		const offset = Vector3.new(target.X - pos.X, 0, target.Z - pos.Z)
 
-		if offset.Magnitude < 4 then
+		if offset.Magnitude < 4 and math.abs(pos.Y - target.Y) <= 5 then
 			return true
 		end
 
+		if offset.Magnitude < 0.01 then
+			break
+		end
 		const dir = offset.Unit
 		humanoid:Move(dir, false)
 

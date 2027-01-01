@@ -55,10 +55,14 @@ return function(field_pos: Vector3, field_size: Vector3, avoid: Types.AvoidMap?)
 		end
 	end
 
-	const waypoints, connections = GenerateMesh(field_pos, field_size, avoid)
+	const reuse = if old and old.FieldPosition == field_pos and old.FieldSize == field_size then old else nil
+	const waypoints, connections = GenerateMesh(field_pos, field_size, avoid, reuse)
 	const point_ids = {}
 
 	for id in waypoints do
+		if not next(connections[id]) then
+			continue
+		end
 		table.insert(point_ids, id)
 	end
 

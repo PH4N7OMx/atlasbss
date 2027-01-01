@@ -14,6 +14,7 @@ return function(screen: ScreenGui)
 
 	Listeners.DisconnectAll()
 	Tasks.CancelAll()
+	require("@s/movement/pathfinding/travel").Flush()
 
 	if _G.dev then
 		require("@s/movement/pathfinding/draw_route").Destroy()

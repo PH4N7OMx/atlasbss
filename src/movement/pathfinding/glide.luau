@@ -495,7 +495,7 @@ const function do_glide(
 		disabled_until = os.clock() + 30
 	end
 
-	return wait_until_can_jump(humanoid, 2) and Walk.WalkTo(humanoid, root, target, 4, false)
+	return wait_until_can_jump(humanoid, 2) and Walk.WalkTo(humanoid, root, target, 4, true)
 end
 
 const function Glide(target: Vector3): boolean
@@ -510,7 +510,7 @@ const function Glide(target: Vector3): boolean
 	const flight = if player then walk_to_takeoff(humanoid, root, target, player) else nil
 
 	if not player or not flight then
-		return Walk.WalkTo(humanoid, root, target, 4, false)
+		return false
 	end
 
 	return do_glide(humanoid, root, target, player, flight)
@@ -532,12 +532,140 @@ const function GlideOnly(target: Vector3): boolean
 		return false
 	end
 
-	-- WalkTo ignores height, so check that it didn't fall
 	return do_glide(humanoid, root, landing, player, flight) and math.abs(root.Position.Y - landing.Y) < LEDGE_HEIGHT
 end
 
-return {
-	GetRoute = GetRoute,
-	Glide = Glide,
-	GlideOnly = GlideOnly,
-}
+-- Index the entire map once. A cell can be rejected when even its
+-- lowest landing point is outside the ballistic envelope.
+type Cell = { X: number, Z: number, Low: number, Ids: { number } }
+local indexed: Types.Waypoints?
+local cells: { Cell } = {}
+local xs: { number }, ys: { number }, zs: { number } = {}, {}, {}
+local flight_cache: { [number]: { [number]: number } } = {}
+local last_groups: { [number]: number }?
+local last_player: PlayerStats?
+const function index_map(points: Types.Waypoints)
+	if indexed == points then
+		return
+	end
+	indexed = points
+	flight_cache = {}
+	cells = {}
+	const bins: { [string]: Cell } = {}
+	for id, p in points do
+		xs[id], ys[id], zs[id] = p.X, p.Y, p.Z
+		const x, z = math.floor(p.X / 48) * 48 + 24, math.floor(p.Z / 48) * 48 + 24
+		const key = tostring(x) .. "/" .. tostring(z)
+		local cell = bins[key]
+		if not cell then
+			cell = { X = x, Z = z, Low = p.Y, Ids = {} }
+			bins[key] = cell
+			table.insert(cells, cell)
+		end
+		cell.Low = math.min(cell.Low, p.Y)
+		table.insert(cell.Ids, id)
+	end
+end
+
+const function planner(
+	points: Types.Waypoints,
+	groups: { [number]: number }
+): { Expand: (number) -> { [number]: number }, Validate: (Types.Path) -> boolean }?
+	const player = get_player_stats()
+	if not player or player.WalkSpeed <= 0 or player.WalkSpeed >= GLIDE_SPEED or os.clock() < disabled_until then
+		return nil
+	end
+	index_map(points)
+	if
+		last_groups ~= groups
+		or not last_player
+		or last_player.WalkSpeed ~= player.WalkSpeed
+		or last_player.JumpSpeed ~= player.JumpSpeed
+		or last_player.Gravity ~= player.Gravity
+	then
+		flight_cache = {}
+		last_groups, last_player = groups, player
+	end
+	update_raycast_params()
+	const peak = player.JumpSpeed ^ 2 / (2 * player.Gravity)
+	const run = player.WalkSpeed * math.max(MIN_OPEN_TIME, player.JumpSpeed / player.Gravity)
+	const slope = GLIDE_SPEED / GLIDE_FALL_SPEED
+	const rows: { [number]: { [number]: number } } = {}
+	const function expand(a: number)
+		if rows[a] then
+			return rows[a]
+		end
+		if flight_cache[a] then
+			rows[a] = flight_cache[a]
+			return rows[a]
+		end
+		const row: { [number]: number } = {}
+		rows[a], flight_cache[a] = row, row
+		const x, y, z = xs[a], ys[a], zs[a]
+		if not groups[a] then
+			return row
+		end
+		const top = y + peak - 3
+		for _, cell in cells do
+			const reach = run + (top - cell.Low) * slope
+			if reach < 4 then
+				continue
+			end
+			const dx = math.max(0, math.abs(x - cell.X) - 24)
+			if dx > reach then
+				continue
+			end
+			const dz = math.max(0, math.abs(z - cell.Z) - 24)
+			if dx * dx + dz * dz > reach * reach then
+				continue
+			end
+			for _, b in cell.Ids do
+				if a == b or groups[b] ~= groups[a] then
+					continue
+				end
+				const limit = run + (top - ys[b]) * slope
+				if limit < 4 then
+					continue
+				end
+				const bx, bz = x - xs[b], z - zs[b]
+				const d2 = bx * bx + bz * bz
+				if d2 < 16 or d2 > limit * limit then
+					continue
+				end
+				const flight = calculate_flight(player, math.sqrt(d2), ys[b] - y)
+				if flight then
+					row[b] = flight.Time + 0.15
+				end
+			end
+		end
+		return row
+	end
+	-- Validate only selected edges. Rejected edges disappear from this query.
+	const function validate(path: Types.Path): boolean
+		local valid = true
+		for i, step in path do
+			if step.Label ~= "Glide" then
+				continue
+			end
+			const a, b = assert(path[i - 1].Id), assert(step.Id)
+			const from, to = points[a], points[b]
+			const flight = calculate_flight(player, horizontal_distance(from, to), to.Y - from.Y)
+			if
+				not flight
+				or not find_ground(from, LEDGE_HEIGHT, player.RootHeight)
+				or not find_ground(to, LEDGE_HEIGHT, player.RootHeight)
+				or not is_flight_clear(from, to, flight, player)
+			then
+				if rows[a] == flight_cache[a] then
+					rows[a] = table.clone(rows[a])
+				end
+				rows[a][b] = nil
+				valid = false
+			end
+		end
+		return valid
+	end
+	return { Expand = expand, Validate = validate }
+end
+
+return { GetRoute = GetRoute, Planner = planner, Glide = Glide, GlideOnly = GlideOnly }

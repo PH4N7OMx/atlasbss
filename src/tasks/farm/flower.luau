@@ -5,6 +5,7 @@ const CheckOverlap = require("@s/tasks/farm/overlap")
 const CheckRange = require("@s/tasks/farm/utils/check_range")
 const WaitWhile = require("@s/services").WaitWhile
 
+const Clear = require("@s/movement/pathfinding/clearance")
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
 const FarmParticle = require("@s/movement").FarmParticle
@@ -41,7 +42,7 @@ Manager.Add("flower", function(context)
 				end
 
 				-- stylua: ignore
-				const path = GetPath(start_pos, flower, nil, nil, mesh.Waypoints, mesh.Connections)
+				const path = GetPath(start_pos, flower, nil, nil, mesh.Waypoints, mesh.Connections, context.Avoid)
 
 				if context.Cancelled or context.Cancelled2 then
 					return false
@@ -51,8 +52,11 @@ Manager.Add("flower", function(context)
 					continue
 				end
 
+				const function guard(a: Vector3, b: Vector3): boolean
+					return Clear(context.Avoid, a, b, true)
+				end
 				for _, point in path do
-					if not FarmParticle(point.Position, 4) then
+					if not FarmParticle(point.Position, 1.25, nil, nil, nil, nil, nil, nil, guard) then
 						return false
 					end
 				end

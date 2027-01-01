@@ -9,6 +9,7 @@ const Items = require("@s/listeners/state").Items
 const Bucket = Items.Precise
 const Collected = Items.PreciseCollected
 
+const Clear = require("@s/movement/pathfinding/clearance")
 const GetMesh = require("@s/movement/pathfinding/mesh_cache")
 const GetPath = require("@s/movement/pathfinding").GetPath
 const GetBuffInfo = require("@s/remotes").GetBuffInfo
@@ -42,7 +43,8 @@ Manager.Add("precise", function(context)
 		end
 
 		const mesh = GetMesh(field_pos, field_size, context.Avoid)
-		const waypoints = GetPath(State.Root.Position, nearest, nil, nil, mesh.Waypoints, mesh.Connections)
+		const waypoints =
+			GetPath(State.Root.Position, nearest, nil, nil, mesh.Waypoints, mesh.Connections, context.Avoid)
 
 		if context.Cancelled or context.Cancelled2 then
 			return false
@@ -53,8 +55,11 @@ Manager.Add("precise", function(context)
 			Collected[id] = true
 			return false
 		else
+			const function guard(a: Vector3, b: Vector3): boolean
+				return Clear(context.Avoid, a, b, true)
+			end
 			for _, point in waypoints do
-				if not FarmParticle(point.Position, 4, Bucket, id) then
+				if not FarmParticle(point.Position, 1.25, Bucket, id, nil, nil, nil, nil, guard) then
 					return false
 				end
 			end

@@ -12,7 +12,8 @@ const function InAir(character: Model, humanoid: Humanoid): boolean
 	end
 
 	const state = humanoid:GetState()
-	return state == Enum.HumanoidStateType.Freefall
+	return state == Enum.HumanoidStateType.Jumping
+		or state == Enum.HumanoidStateType.Freefall
 		or state == Enum.HumanoidStateType.Landed
 		or character:FindFirstChild("Glider") ~= nil
 end
@@ -81,10 +82,15 @@ const function WalkTo(
 	spatial: boolean?,
 	next_target: Vector3?,
 	route_start_y: number?,
-	farm_path: boolean?
+	farm_path: boolean?,
+	can_turn: ((Vector3, Vector3) -> boolean)?
 ): boolean
 	const limit = radius * radius
-	const bounded = not route_start_y and not farm_path
+	const speed = math.max(humanoid.WalkSpeed, 1)
+	const initial = math.sqrt(HorizontalDistanceSquared(root.Position, target))
+	const deadline = if route_start_y or farm_path then math.clamp(2 + 3 * initial / speed, 3, 25) else 6
+	local best, stalled = math.huge, 0
+	local turn_checked = false
 	const x, y, z = target.X, target.Y, target.Z
 	local elapsed, stuck, stuck_frames = 0, 0, 0
 	local last = root.Position
@@ -95,32 +101,42 @@ const function WalkTo(
 		const dy = if spatial then y - pos.Y else 0
 		const horizontal = dx * dx + dz * dz
 
-		if horizontal + dy * dy < limit then
+		const height_ok = not route_start_y or math.abs(y - pos.Y) <= 5
+		if height_ok and horizontal + dy * dy < limit then
 			return true
 		end
 
-		if next_target and route_start_y and route_start_y > pos.Y + 2 then
-			if horizontal > HorizontalDistanceSquared(pos, next_target) then
+		if can_turn and next_target and not turn_checked and horizontal < (radius + math.min(speed * 0.1, 4)) ^ 2 then
+			turn_checked = true
+			if
+				math.abs(y - pos.Y) < 2
+				and math.abs(next_target.Y - pos.Y) < 2
+				and (next_target - pos).Magnitude <= 36
+				and can_turn(pos, next_target)
+			then
 				return true
 			end
 		end
 
-		if (bounded and elapsed >= 6) or (stuck > 0.1 and stuck_frames >= STUCK_FRAMES) or horizontal == 0 then
+		const remaining = math.sqrt(horizontal + (if spatial or route_start_y then (y - pos.Y) ^ 2 else 0))
+		if best - remaining >= 0.35 then
+			best, stalled = remaining, 0
+		end
+
+		const airborne = humanoid.FloorMaterial == Enum.Material.Air or humanoid.Jump
+		if elapsed >= deadline or stalled >= 1.5 or (not airborne and stuck > 0.1 and stuck_frames >= STUCK_FRAMES) then
 			break
 		end
 
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		humanoid:Move(if horizontal > 0 then Vector3.new(dx, 0, dz).Unit else Vector3.zero, false)
 		const dt = PreRender:Wait()
 		elapsed += dt
+		stalled += dt
 
 		pos = root.Position
 		if elapsed > 0.2 and (pos - last).Magnitude < 0.1 then
 			stuck += dt
 			stuck_frames += 1
-
-			if not bounded and stuck > 0.1 and stuck_frames >= STUCK_FRAMES then
-				break
-			end
 		else
 			last = pos
 			stuck, stuck_frames = 0, 0
@@ -138,10 +154,11 @@ const function WalkRoute(
 	target: Vector3,
 	next_target: Vector3?,
 	route_start_y: number,
-	radius: number?
+	radius: number?,
+	can_turn: ((Vector3, Vector3) -> boolean)?
 ): boolean
-	radius = radius or 4
-	local reached = WalkTo(humanoid, root, target, radius, false, next_target, route_start_y)
+	radius = radius or math.clamp(humanoid.WalkSpeed * 0.085, 2, 4)
+	local reached = WalkTo(humanoid, root, target, radius, false, next_target, route_start_y, nil, can_turn)
 	local misses = 0
 
 	for _ = 1, 12 do

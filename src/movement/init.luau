@@ -173,7 +173,8 @@ const function FarmParticle<K, V>(
 	remove: boolean?,
 	collect: boolean?,
 	moving: boolean?,
-	cloud: boolean?
+	cloud: boolean?,
+	guard: ((Vector3, Vector3) -> boolean)?
 ): boolean
 	const root = State.Root
 	const humanoid = State.Humanoid
@@ -182,6 +183,7 @@ const function FarmParticle<K, V>(
 	const start = os.clock()
 
 	local last, walking = root.Position, nil
+	local best, progress = math.huge, start
 	local stuck = 0
 
 	while true do
@@ -195,6 +197,19 @@ const function FarmParticle<K, V>(
 		const dx = pos.X - player_pos.X
 		const dz = pos.Z - player_pos.Z
 		const distance = dx * dx + dz * dz
+
+		if guard then
+			if not guard(player_pos, pos :: Vector3) then
+				humanoid:Move(Vector3.zero, false)
+				return false
+			end
+			if distance + 0.1 < best then
+				best, progress = distance, os.clock()
+			elseif os.clock() - progress > 1.5 then
+				humanoid:Move(Vector3.zero, false)
+				return false
+			end
+		end
 
 		if distance < range_sq then
 			if cloud then

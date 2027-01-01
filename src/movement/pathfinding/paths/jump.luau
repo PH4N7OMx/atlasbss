@@ -31,7 +31,7 @@ const function jump_to(target: Vector3, coconut: boolean): boolean
 
 		if
 			coconut and height < 2 and humanoid:GetState() == Enum.HumanoidStateType.Landed
-			or not coconut and distance < 16
+			or not coconut and distance < 16 and height < 5 and humanoid.FloorMaterial ~= Enum.Material.Air
 		then
 			return true
 		end
@@ -40,7 +40,7 @@ const function jump_to(target: Vector3, coconut: boolean): boolean
 			Jump()
 		end
 
-		humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		humanoid:Move(if distance > 0 then Vector3.new(dx, 0, dz).Unit else Vector3.zero, false)
 		RunService.PreRender:Wait()
 	end
 

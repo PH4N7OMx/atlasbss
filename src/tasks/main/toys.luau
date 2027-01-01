@@ -112,6 +112,8 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 	local best: Route?
 	local best_cost = math.huge
 
+	const first = next(ready)
+	const batch: Types.RouteBatch? = if first and next(ready, first) then { Tree = nil } else nil
 	for name, toy in ready do
 		const glue = name == "Glue Dispenser"
 		const glue_claimer = glue and (start_pos - toy.Position).Magnitude > 500
@@ -131,23 +133,16 @@ const function get_next(ready: { [string]: Types.Toy }): Route?
 		const distance = (start_pos - target).Magnitude
 
 		local path: Types.Path?
-		local cost = distance
+		local cost = distance / math.max(State.Humanoid.WalkSpeed, 1)
 
 		if distance > 9 and not (glue and target == toy.Position) then
-			path = GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts)
+			path, cost =
+				GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts, nil, nil, nil, nil, batch)
 
 			if not path then
 				toy_failed(name)
 				ready[name] = nil
 				continue
-			end
-
-			cost = 0
-			local previous = start_pos
-
-			for _, point in path do
-				cost += (point.Position - previous).Magnitude
-				previous = point.Position
 			end
 		end
 
