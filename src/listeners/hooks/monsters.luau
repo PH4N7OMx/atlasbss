@@ -13,6 +13,10 @@ const function on_event(data: Types.MonsterEventData, ...: unknown): ...unknown
 	const action = data.Action
 
 	if action == "Kill" then
+		if data.MonsterType == "Windy Bee" then
+			StateHooks.Items.WindyKills += data.Amount or 1
+			StateHooks.Items.WindyKillTime = os.clock()
+		end
 		--[[ if webhook then
 			const mob_type = data.MonsterType
 			const amount = data.Amount or 1

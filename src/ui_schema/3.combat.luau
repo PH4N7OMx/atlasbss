@@ -83,12 +83,13 @@ return UI.Tab("Combat", "rbxassetid://10734975692", {
 	}),
 
 	UI.Folder("Windy Bee", {
-		UI.Label("This is not done yet"),
-		UI.Switch("Auto Kill Windy Bee", "windy", false),
+		UI.Switch("Auto Kill Windy Bee", "windy", false, {
+			Tooltip = "Collect Token Link and nearby drops before following Windy to the next field.",
+		}),
 		UI.Slider("Min Level", "windy_min", 1, 25, 1, { Indent = true }),
 		UI.Slider("Max Level", "windy_max", 1, 25, 25, { Indent = true }),
-		UI.Switch("Stop Farming Degraded Loot", "windy_degrade", false, { Indent = true }),
-		UI.Slider("Max Daily Kills", "windy_max_kills", 1, 20, 5, { Indent = true, ShowIf = { Id = "windy_degrade" } }),
+		UI.Switch("Limit Windy Kills", "windy_degrade", false, { Indent = true }),
+		UI.Slider("Max Kills This Session", "windy_max_kills", 1, 20, 5, { Indent = true, ShowIf = { Id = "windy_degrade" } }),
 		UI.Switch("Auto Donate Cloud Vials", "vials_donate", false, {
 			Indent = true,
 			Tooltip = "Auto toys also needs to be enabled",

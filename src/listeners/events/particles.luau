@@ -10,6 +10,7 @@ const EnabledTasks = Manager.EnabledTasks
 const Cancel = Manager.Cancel
 const CancelTask2 = Manager.CancelTask2
 
+const WindyDodge = require("@s/features/windy_dodge")
 const avoid = Items.Avoid
 const guiding = Items.Guiding
 const fuzz_bombs = Items.Fuzzbomb
@@ -19,6 +20,9 @@ const task_delay = task.delay
 local last_cancel = clock() - 10
 
 const function added(instance: Instance)
+	if instance:IsA("BasePart") then
+		WindyDodge.Add(instance)
+	end
 	if not instance:IsA("BasePart") and not instance:IsA("Folder") then
 		return
 	end
@@ -54,6 +58,9 @@ const function added(instance: Instance)
 end
 
 const function removed(instance: Instance)
+	if instance:IsA("BasePart") then
+		WindyDodge.Remove(instance)
+	end
 	if not instance:IsA("BasePart") and not instance:IsA("Folder") then
 		return
 	end
@@ -74,6 +81,11 @@ const function removed(instance: Instance)
 end
 
 const particles = workspace.Particles
+for _, part in particles:GetChildren() do
+	if part:IsA("BasePart") then
+		WindyDodge.Add(part)
+	end
+end
 Listeners.Add("particles1", particles.ChildAdded:Connect(added))
 Listeners.Add("particles2", particles.ChildRemoved:Connect(removed))
 return nil

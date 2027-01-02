@@ -41,6 +41,8 @@ export type MonstersState = {
 	StickBug: MonsterBucket,
 	Snowbear: MonsterBucket,
 	WindyMob: MonsterBucket,
+	WindyKills: number,
+	WindyKillTime: number?,
 	Commando: MonsterBucket,
 }
 
@@ -52,5 +54,6 @@ return function(items: Types.ItemsState)
 	items.StickBug = {}
 	items.Snowbear = {}
 	items.WindyMob = {}
+	items.WindyKills = 0
 	items.Commando = {}
 end

@@ -105,8 +105,10 @@ const function on_event(name: string, t: unknown): ...unknown
 				bucket2[id] = pos
 			end
 
+			const now = os.clock()
 			TokensIdMap[id] = {
-				End = os.clock() + dur,
+				Spawned = now,
+				End = now + dur,
 				Bucket1 = bucket1,
 				Bucket2 = bucket2,
 			}
