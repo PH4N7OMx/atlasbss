@@ -5,6 +5,7 @@ const SecureCall = require("@s/remotes/secure_call")
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const IsBeesmas = Services.ReplicatedFirst.IsBeesmas.Value
 const Activatables = ReplicatedStorage.Activatables
+const Player = Services.LocalPlayer
 
 const Events = ReplicatedStorage.Events
 const ClientCall = require(Events).ClientCall
@@ -27,6 +28,7 @@ const StickerStackMachine = require(ReplicatedStorage.StickerStack.StickerStackM
 const LocalAnimation = ReplicatedStorage.LocalAnimation
 const LocalBees = require(LocalAnimation.LocalBees) :: any
 
+const LocalRunes = require(ReplicatedStorage.LocalRunes)
 const Quests = require(ReplicatedStorage.Quests)
 const NPCs = require(ReplicatedStorage.NPCs)
 const GateReqs = {}
@@ -34,6 +36,7 @@ const GateReqs = {}
 const activatables_fns = {
 	Hives = require(Activatables.Hives),
 	NPCs = require(Activatables.NPCs),
+	Runes = require(Activatables.Runes),
 	Shops = require(Activatables.Shops),
 	Toys = require(Activatables.Toys),
 }
@@ -68,16 +71,9 @@ const buffs = debug.getupvalue(BuffTile.GetBuffTile, 1).TilesByTag
 const buffs_permanent = debug.getupvalue(BuffTile.GetBuffTile, 2).TilesByTag
 
 const function GetBuffInfo(name: string, permanent: boolean?): (number?, number?)
-	if permanent then
-		const tile = buffs_permanent[name]
-		if tile then
-			return tile.TimerStart, tile.Combo
-		end
-	else
-		const tile = buffs[name]
-		if tile then
-			return tile.TimerStart, tile.Combo
-		end
+	const tile = (if permanent then buffs_permanent else buffs)[name]
+	if tile then
+		return tile.TimerStart, tile.Combo
 	end
 	return nil, nil
 end
@@ -184,6 +180,10 @@ const function ListenToStack()
 	SecureCall(StickerStackMachine.InitListeners, ReplicatedStorage.StickerStack.StickerStackMachine)
 end
 
+const function HasRuneCombo(model: Model): boolean
+	return SecureCall(LocalRunes.FindCombo, Activatables, Player, model) ~= nil
+end
+
 const function CreateLocalFlyingEntity(
 	id: number,
 	pos: Vector3?,
@@ -215,7 +215,12 @@ return {
 	--for rbc mobs
 	LocalAnimation = LocalAnimation,
 	CreateLocalFlyingEntity = CreateLocalFlyingEntity,
-	FlyingEntitiesByID = debug.getupvalue(require(ReplicatedStorage.LocalFlyingEntity).new, 1),
+	FlyingEntitiesByID = debug.getupvalue(LocalFlyingEntity, 1),
+
+	--for runes
+	Runes = debug.getupvalue(LocalRunes.FindRune, 3) :: { [number]: Types.Rune },
+	RunesConfig = require(ReplicatedStorage.Runes).Config :: Types.RunesConfig,
+	HasRuneCombo = HasRuneCombo,
 
 	--for planters
 	GetPlanters = GetPlanters,
@@ -225,7 +230,7 @@ return {
 	LocalCollect = require(ReplicatedStorage.Collectors.LocalCollect),
 
 	--for .PlayerFrozen and .DisablePlayerMovement()
-	CameraTools = require(ReplicatedStorage.CameraTools),
+	CameraTools = CameraTools,
 
 	--for getting scene upvalue
 	CameraCutScenes = require(ReplicatedStorage.CameraTools.CameraCutScenes).ZoomDisplay,

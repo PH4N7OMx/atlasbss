@@ -28,7 +28,7 @@ Manager.Add("flower", function(context)
 	--mobs move too much for a path to be worth it
 	const avoid = context.Avoid
 
-	if avoid and not context.AvoidMobs then
+	if avoid and not context.AvoidMobs and not context.AvoidLive then
 		const mesh = GetMesh(field_pos, field_size, avoid)
 		const ids = mesh.PointIds
 		const count = #ids
@@ -65,23 +65,19 @@ Manager.Add("flower", function(context)
 			end
 		end
 	else
-		const range = if context.Origin then context.Range else nil
-		const range_sq = if range then range * range else math.huge
-
-		const origin = if range then context.Origin or start_pos else start_pos
 		const skip_overlap = context.NoFarm or avoid or not StateConfig.balloons and not StateConfig.marks
 		const half_x, half_z = x / 2, z / 2
 
 		for _ = 1, ATTEMPTS do
 			const flower_x = field_pos.X + math.random(-half_x, half_x)
 			const flower_z = field_pos.Z + math.random(-half_z, half_z)
+			const flower = Vector3.new(flower_x, field_pos.Y, flower_z)
 
-			const dx = flower_x - origin.X
-			const dz = flower_z - origin.Z
+			const dx = flower_x - start_pos.X
+			const dz = flower_z - start_pos.Z
 			const distance = dx * dx + dz * dz
 
-			if distance > 36 and distance < range_sq then
-				const flower = Vector3.new(flower_x, field_pos.Y, flower_z)
+			if distance > 36 and CheckRange(flower, context.Origin, context.Range) then
 				if avoid and Hit(avoid, start_pos, flower) then
 					continue
 				end

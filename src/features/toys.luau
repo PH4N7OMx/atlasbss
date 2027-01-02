@@ -9,6 +9,7 @@ const Remotes = require("@s/remotes")
 const WindShrine = require("@s/features/wind_shrine")
 
 const Items = require("@s/listeners/state").Items
+const HasLoot = require("@s/tasks/farm/utils/has_loot")
 const Farm = require("@s/tasks").Farm
 
 const Movement = require("@s/movement")
@@ -137,7 +138,7 @@ const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCa
 
 		if not cooldown and not playtime_cooldown then
 			const cooldown2 = toy:FindFirstChild("Cooldown")
-			const playtime_cooldown2 = if not cooldown then toy:FindFirstChild("PlaytimeCooldown") else nil
+			const playtime_cooldown2 = toy:FindFirstChild("PlaytimeCooldown")
 
 			if cooldown2 and cooldown2:IsA("NumberValue") then
 				const val = cooldown2.Value
@@ -150,10 +151,6 @@ const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCa
 			else
 				return 300
 			end
-		end
-
-		if not cooldown and not playtime_cooldown then
-			return 300
 		end
 
 		const last = data.ToyTimes[name]
@@ -233,7 +230,7 @@ const function collect_loot(name: string, platform_pos: Vector3): boolean
 	local last_loot
 
 	while not Context.Cancelled and os.clock() < end_time do
-		if next(bucket.Sticker) or next(bucket.ItemToken) or (options.LootHoney and next(bucket.HoneyToken)) then
+		if HasLoot(bucket, options.Origin, options.Range) or (options.LootHoney and next(bucket.HoneyToken)) then
 			last_loot = os.clock()
 		elseif last_loot and os.clock() - last_loot > 2 then
 			break

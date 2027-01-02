@@ -1,7 +1,10 @@
 const Types = require("@s/types")
-const StateConfig = require("@s/core/config").State
 const FieldNames = require("@s/movement/field").FieldNames
 const Items = require("@s/listeners/state").Items
+
+const Config = require("@s/core/config")
+const StateConfig = Config.State
+const ConfigValues = Config.Values
 
 const SecureCall = require("@s/remotes/secure_call")
 const ReplicatedStorage = require("@s/services").ReplicatedStorage
@@ -54,23 +57,33 @@ const StateQuests: StateQuests = {
 	Tasks = {},
 }
 
-const function npc_enabled(npc: string, repeatable: boolean)
-	return npc == "Black Bear" and not repeatable and StateConfig.quest_blackbear
-		or npc == "Mother Bear" and StateConfig.quest_motherbear
-		or npc == "Panda Bear" and StateConfig.quest_pandabear
-		or npc == "Science Bear" and StateConfig.quest_sciencebear
-		or npc == "Dapper Bear" and StateConfig.quest_dapperbear
-		or npc == "Onett" and StateConfig.quest_onett
-		or npc == "Spirit Bear" and StateConfig.quest_spiritbear
-		or npc == "Black Bear" and repeatable and StateConfig.quest_blackbear2
-		or npc == "Brown Bear" and StateConfig.quest_brownbear
-		or npc == "Bucko Bee" and StateConfig.quest_buckobee
-		or npc == "Riley Bee" and StateConfig.quest_rileybee
-		or npc == "Honey Bee" and StateConfig.quest_honeybee
-		or npc == "Polar Bear" and StateConfig.quest_polarbear
-		--or npc == "Stick Bug" and StateConfig.quest_stickbug
-		or string.find(npc, "Gummy Bear", 1, true) and StateConfig.quest_gummybear
-		or string.find(npc, "Bee Bear", 1, true) and StateConfig.quest_beebear
+const NPC_CONFIG_KEYS: { [string]: string } = {
+	["Mother Bear"] = "quest_motherbear",
+	["Panda Bear"] = "quest_pandabear",
+	["Science Bear"] = "quest_sciencebear",
+	["Dapper Bear"] = "quest_dapperbear",
+	Onett = "quest_onett",
+	["Spirit Bear"] = "quest_spiritbear",
+	["Brown Bear"] = "quest_brownbear",
+	["Bucko Bee"] = "quest_buckobee",
+	["Riley Bee"] = "quest_rileybee",
+	["Honey Bee"] = "quest_honeybee",
+	["Polar Bear"] = "quest_polarbear",
+	--["Stick Bug"] = "quest_stickbug",
+}
+
+const function npc_enabled(npc: string, repeatable: boolean): boolean
+	if npc == "Black Bear" then
+		return if repeatable then StateConfig.quest_blackbear2 else StateConfig.quest_blackbear
+	end
+
+	const key = NPC_CONFIG_KEYS[npc]
+	if key then
+		return ConfigValues[key] == true
+	end
+
+	return string.find(npc, "Gummy Bear", 1, true) ~= nil and StateConfig.quest_gummybear
+		or string.find(npc, "Bee Bear", 1, true) ~= nil and StateConfig.quest_beebear
 end
 
 const function get_quest_type(task_info: Types.QuestTask): string?
@@ -161,7 +174,17 @@ const function get_score(quest: QuestData): number
 	return score
 end
 
+const function is_any_goo(quest: QuestData): boolean
+	return quest.Type == "Goo" and not quest.Type2
+end
+
 const function compare(a: QuestData, b: QuestData): boolean
+	--goo from any field can wait for the other quests
+	const any_a, any_b = is_any_goo(a), is_any_goo(b)
+	if any_a ~= any_b then
+		return any_b
+	end
+
 	--finish the current quest first
 	const current_a, current_b = is_current(a), is_current(b)
 	if current_a ~= current_b then
@@ -262,7 +285,13 @@ const function Refresh()
 						const is_zone = task_info.Zone and FieldNames[task_info.Zone] ~= nil
 						const color = task_info.Color
 
-						if not is_zone and not color then
+						--without gumdrops normal farming does the same
+						const any_goo = quest_type == "Goo"
+							and not task_info.Zone
+							and StateConfig.quest_goo_method == "Gumdrops"
+							and (data.Eggs.Gumdrops or 0) > 0
+
+						if not is_zone and not color and not any_goo then
 							continue
 						end
 
