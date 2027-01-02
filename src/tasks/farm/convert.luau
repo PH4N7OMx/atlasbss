@@ -135,16 +135,14 @@ const function try_field_converter(
 	if snowflake then
 		Remotes.Event.PlayerActivesCommand({ Name = "Snowflake" })
 		times["Snowflake"] = now
-		return true
 	end
 
 	if coconut then
 		Remotes.Event.PlayerActivesCommand({ Name = "Coconut" })
 		times["Coconut"] = now
-		return true
 	end
 
-	return false
+	return true
 end
 
 const function prepare_balloon(instant: boolean?, character: Model, times: Types.CacheNumberMap?): "balloon" | "restart"
@@ -248,7 +246,6 @@ const function should_convert(
 		and bag_percentage >= StateConfig.convert_honey_at
 		and (
 			not StateConfig.convert_field
-			or lastfull == 0
 			or State.FieldName and FindField(root.Position) == State.FieldName
 			or (root.Position - Shops.MasterRoomShop).Magnitude < 20
 		)
