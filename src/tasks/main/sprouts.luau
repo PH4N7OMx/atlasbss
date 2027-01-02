@@ -25,7 +25,9 @@ const SetField = Field.Set
 const Movement = require("@s/movement")
 const Pathfind = require("@s/movement/pathfinding").Pathfind
 
+const HasLoot = require("@s/tasks/farm/utils/has_loot")
 const Farm = require("@s/tasks").Farm
+
 const FarmField = require("@s/features/farm_field")
 const FieldAvailable = require("@s/features/field_available")
 
@@ -115,7 +117,7 @@ const function farm_sprout(instance: Instance, data: Types.Sprout): boolean
 		end
 
 		if collect then
-			const looting = next(bucket.Sticker) ~= nil or next(bucket.ItemToken) ~= nil
+			const looting = HasLoot(bucket)
 			options.SkipFlower = looting
 
 			options.LootOnly = looting
