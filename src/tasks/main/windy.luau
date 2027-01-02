@@ -41,7 +41,8 @@ const function active(model: Instance, now: number): Target?
 	end
 	const stat = model:FindFirstChild("Level")
 	const level = if stat and (stat:IsA("IntValue") or stat:IsA("NumberValue"))
-		then stat.Value else tonumber(string.match(model.Name, "%d+"))
+		then stat.Value
+		else tonumber(string.match(model.Name, "%d+"))
 	const field = Field.Find(root.Position)
 	if not level or not field or not Available(field) then
 		return nil
@@ -144,7 +145,10 @@ Manager.Add("windy", function()
 	const center = Vector3.new(bee.pos.X, assert(State.FieldPosition).Y, bee.pos.Z)
 	const player = State.Root.Position
 	const console = assert(State.Console)
-	const action = if defeat then "Collecting loot from" elseif bee.level then `Fighting Lvl {bee.level}` else "Approaching"
+	const action = if defeat
+		then "Collecting loot from"
+		elseif bee.level then `Fighting Lvl {bee.level}`
+		else "Approaching"
 	console.Status(nil, `{action} Windy Bee in {bee.field}`)
 
 	if Field.Find(player) ~= bee.field then
@@ -167,7 +171,8 @@ Manager.Add("windy", function()
 
 	local id, target
 	if bee.level then
-		id, target = Pick(assert(Items.Field[bee.field]), center, player, State.Humanoid.WalkSpeed, now, defeat, ignored)
+		id, target =
+			Pick(assert(Items.Field[bee.field]), center, player, State.Humanoid.WalkSpeed, now, defeat, ignored)
 	end
 	if defeat and not id and now - defeat > 3 then
 		for pending, untilTime in ignored do
@@ -187,8 +192,15 @@ Manager.Add("windy", function()
 	const delta = Vector3.new(pos.X - player.X, 0, pos.Z - player.Z)
 	const walking = delta.Magnitude > (if id then 1 else 5)
 	if bee.level and not defeat then
-		dodge = Steer(player, if walking then delta else Vector3.zero, State.Humanoid.WalkSpeed,
-			assert(State.FieldPosition), assert(State.FieldSize), now, dodge)
+		dodge = Steer(
+			player,
+			if walking then delta else Vector3.zero,
+			State.Humanoid.WalkSpeed,
+			assert(State.FieldPosition),
+			assert(State.FieldSize),
+			now,
+			dodge
+		)
 		if dodge then
 			since = now
 			State.Humanoid:Move(dodge, false)

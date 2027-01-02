@@ -86,7 +86,12 @@ const function added(instance: Instance)
 	const bucket = find_bucket(name)
 	if bucket then
 		bucket[instance] = true
-		if bucket == Items.WindyMob and StateConfig.windy and not Items.SproutLooting and not Items.PuffshroomLooting then
+		if
+			bucket == Items.WindyMob
+			and StateConfig.windy
+			and not Items.SproutLooting
+			and not Items.PuffshroomLooting
+		then
 			Manager.CancelTask1("windy")
 		end
 		return

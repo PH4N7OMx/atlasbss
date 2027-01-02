@@ -30,8 +30,14 @@ const function add(part: BasePart)
 	if name ~= "Gust" and name ~= "TornadoInstance" then
 		-- The warning may be an unnamed flat red strip. Exclude beams and circular disks.
 		const s, c = part.Size, part.Color
-		if s.Y > 2 or math.min(s.X, s.Z) < 3 or math.max(s.X, s.Z) < 2 * math.min(s.X, s.Z)
-			or c.R < 0.6 or c.G > c.R * 0.55 or c.B > c.R * 0.55 then
+		if
+			s.Y > 2
+			or math.min(s.X, s.Z) < 3
+			or math.max(s.X, s.Z) < 2 * math.min(s.X, s.Z)
+			or c.R < 0.6
+			or c.G > c.R * 0.55
+			or c.B > c.R * 0.55
+		then
 			return
 		end
 	end
@@ -58,7 +64,8 @@ const function observe(player: Vector3, now: number)
 				sample.lastMotion = now
 			end
 			const velocity = motion / dt
-			sample.velocity = if dt > 0.35 then Vector3.zero
+			sample.velocity = if dt > 0.35
+				then Vector3.zero
 				elseif sample.velocity.Magnitude < 1 then velocity
 				else sample.velocity:Lerp(velocity, 0.65)
 			sample.time, sample.pos = now, pos
@@ -128,8 +135,15 @@ const function risk(velocity: Vector3, horizon: number, arrival: number?): numbe
 	return cost
 end
 
-const function steer(player: Vector3, delta: Vector3, speed: number, center: Vector3, size: Vector3,
-	now: number, previous: Vector3?): Vector3?
+const function steer(
+	player: Vector3,
+	delta: Vector3,
+	speed: number,
+	center: Vector3,
+	size: Vector3,
+	now: number,
+	previous: Vector3?
+): Vector3?
 	if not next(tracked) or speed <= 0 then
 		return nil
 	end
